@@ -1,7 +1,10 @@
 # Release procedure
 
-Nothing in this repository publishes anything, and no publishing or deployment
-workflow should be added without the owner's authorization.
+The only publishing workflow is
+[`pages.yml`](../.github/workflows/pages.yml), which publishes this documentation
+as a website and runs only when someone starts it. Nothing publishes binaries or
+releases, and no other publishing or deployment workflow should be added without
+the owner's authorization.
 
 ## Before a first public release
 
