@@ -24,7 +24,7 @@ and listens on your own computer only. Set `PORT` to change the port.
 |---|---|
 | `npm test` | the content pipeline's unit tests |
 | `npm run check` | every source page is published and says what its source says; headings, code, table cells, links and diagrams; no broken link or fragment; nothing loaded from elsewhere; search covers every page; home page commands exist in the documentation; nothing that looks like a private key, token or email address |
-| `npm run check:browser` | every page at desktop and phone widths with the axe accessibility rules; no sideways scrolling at six widths or with doubled text; keyboard use; copy buttons; search; reading without JavaScript; no request leaves the site |
+| `npm run check:browser` | every page at desktop and phone widths with the axe accessibility rules; content spanning wide screens; no sideways scrolling from phone to desktop or with doubled text; keyboard use; copy buttons; search; reading without JavaScript; no request leaves the site |
 | `npm run verify` | all of the above, with a fresh build |
 
 The browser checks use Chromium. `node scripts/shoot.mjs <route>` saves
@@ -38,7 +38,7 @@ hand, and `dist/` is not committed.
 | Step | Where |
 |---|---|
 | Every `*.md` in the repository root and under `docs/` becomes a page | `scripts/build.mjs` |
-| The directory follows the order of `docs/README.md`; a page it forgets appears under "Not in the index", with a build warning | `src/lib/nav.mjs` |
+| The manual menu follows the order of `docs/README.md`; a page it forgets appears under "Not in the index", with a build warning | `src/lib/nav.mjs` |
 | Links between Markdown files become site links; links to other repository files go to GitHub; a link to nothing stops the build | `src/lib/links.mjs` |
 | Heading anchors, tables, checklists and highlighting | `src/lib/markdown.mjs` |
 | Mermaid diagrams are drawn at build time, with their source kept beside them | `src/lib/studio.mjs` |
@@ -47,9 +47,13 @@ hand, and `dist/` is not committed.
 
 To add a page, write the Markdown file and link it from `docs/README.md`.
 
-The home page has some sentences of its own (the headline, the five steps, the
-captions). **If ipfence's behaviour changes, read `src/lib/home.mjs` and update
-them**: the checks verify quoted text and commands, not those sentences.
+The home page has sentences of its own (the headline, the narration around the
+transcript, the notes in each box and the "Project details" table). **If ipfence's
+behaviour changes, read `src/lib/home.mjs` and update them**: the checks verify
+quoted text and commands, not those sentences.
+
+"Recent commits" on the home page comes from the Git history at build time, so it
+changes when the site is rebuilt and published.
 
 ## Settings
 
@@ -57,8 +61,9 @@ them**: the checks verify quoted text and commands, not those sentences.
 folder, base path, public address and whether search engines may index the site.
 
 The look is described in [DESIGN.md](DESIGN.md). Fonts (Atkinson Hyperlegible Next
-and Mono, Pixelify Sans) are bundled under the SIL Open Font License, and their
-licences are copied into the build. All artwork is drawn by `src/lib/art.mjs`.
+and Mono) are bundled under the SIL Open Font License, and their licences are
+copied into the build. The pixel name is drawn by `src/lib/art.mjs` and the
+mascot, including the tab icon, by `src/lib/mascot.mjs`.
 
 ## What the site does not do
 

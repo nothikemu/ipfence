@@ -70,6 +70,12 @@ test("code keeps its exact text and is highlighted at build time", () => {
   assert.match(html, /tabindex="0"/);
 });
 
+test("short inline code is marked to stay on one line, long code may wrap", () => {
+  const { html } = render("use `--config PATH` or `sudo ipfence disable --yes && sudo ipfence enable`");
+  assert.match(html, /<code translate="no" class="whole">--config PATH<\/code>/);
+  assert.match(html, /<code translate="no">sudo ipfence disable/);
+});
+
 test("a block with no language is labelled as plain text", () => {
   assert.match(render("```\nsome output\n```\n").html, /<p class="code-label" data-chrome>Plain text<\/p>/);
 });
