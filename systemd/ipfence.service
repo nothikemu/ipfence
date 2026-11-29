@@ -1,0 +1,67 @@
+[Unit]
+Description=ipfence local intrusion prevention
+Documentation=https://www.freedesktop.org/software/systemd/man/latest/journalctl.html
+# Start after tools that may load or flush rules. These lines only order units;
+# they do not require them to exist.
+After=local-fs.target nftables.service ufw.service firewalld.service systemd-journald.service
+After=ssh.service sshd.service nginx.service caddy.service
+# After this many starts in the interval, manual restarts included, systemd
+# refuses to start the unit. Rules already in the kernel stay. Recover with:
+#   systemctl reset-failed ipfence && systemctl start ipfence
+StartLimitIntervalSec=300
+StartLimitBurst=20
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/local/bin/ipfence daemon
+Restart=on-failure
+RestartSec=10
+TimeoutStopSec=20
+# Stopping this unit never removes firewall rules or bans. There is
+# deliberately no ExecStop. To stop blocking: ipfence disable --yes
+
+UMask=0077
+RuntimeDirectory=ipfence
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
+StateDirectory=ipfence
+StateDirectoryMode=0700
+
+# Runs as root because changing nftables over netlink requires CAP_NET_ADMIN.
+# CAP_DAC_READ_SEARCH lets it read logs owned by other users. Everything else
+# is dropped, so process executables and sockets of other services may not be
+# visible to the daemon's discovery.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# No IPv4 or IPv6 sockets can be created, so neither the daemon nor anything it
+# runs can open a network connection. A configured hook inherits this; a hook
+# that must reach the network needs a drop-in that relaxes both lines.
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+IPAddressDeny=any
+
+MemoryMax=256M
+TasksMax=128
+LimitNOFILE=1024
+
+[Install]
+WantedBy=multi-user.target
