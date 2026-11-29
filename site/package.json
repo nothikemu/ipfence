@@ -1,0 +1,32 @@
+{
+  "name": "ipfence-site",
+  "private": true,
+  "type": "module",
+  "description": "Static website generated from the ipfence documentation",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "check": "node scripts/check.mjs",
+    "check:browser": "node scripts/check-browser.mjs",
+    "verify": "npm test && npm run build && npm run check && npm run check:browser"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@fontsource/atkinson-hyperlegible-mono": "5.3.0",
+    "@fontsource/atkinson-hyperlegible-next": "5.3.0",
+    "@fontsource/pixelify-sans": "5.3.0",
+    "axe-core": "4.14.1",
+    "github-slugger": "2.0.0",
+    "markdown-it": "15.0.3",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "mermaid": "12.4.0",
+    "micromark-extension-gfm": "3.0.0",
+    "parse5": "8.1.1",
+    "playwright": "1.65.1",
+    "shiki": "4.6.0"
+  }
+}
