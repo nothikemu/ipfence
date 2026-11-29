@@ -24,10 +24,11 @@ function select(node) {
   getSelection().addRange(range);
 }
 
-// A copy button on every block of code and diagram source.
+// A copy button on every block of code and diagram source. The home page's
+// transcript is something to read, not to paste.
 document.querySelectorAll(".code, .diagram details").forEach((block, index) => {
   const pre = block.querySelector("pre");
-  if (!pre) return;
+  if (!pre || block.closest(".transcript")) return;
   let bar = block.querySelector(".code-label");
   if (!bar) {
     bar = document.createElement("div");
@@ -66,8 +67,8 @@ document.querySelectorAll(".code, .diagram details").forEach((block, index) => {
   bar.append(button);
 });
 
-// The masthead search carries the words after "#", the part of an address that
-// a browser keeps to itself.
+// The manual's search carries the words after "#", the part of an address that a
+// browser keeps to itself.
 for (const form of document.querySelectorAll("form.search")) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -103,12 +104,15 @@ for (const art of document.querySelectorAll(".diagram-art")) {
   new ResizeObserver(update).observe(art);
 }
 
-// "On this page" starts open beside the article and closed above it.
-const contents = document.querySelector(".toc details");
-if (contents) {
-  const beside = matchMedia("(min-width: 1180px)");
-  contents.open = beside.matches;
-  beside.addEventListener("change", (event) => {
-    contents.open = event.matches;
+/** Opens a disclosure where there is room beside the page, and folds it where not. */
+function openWhenWide(details, query) {
+  if (!details) return;
+  const wide = matchMedia(query);
+  details.open = wide.matches;
+  wide.addEventListener("change", (event) => {
+    details.open = event.matches;
   });
 }
+
+openWhenWide(document.querySelector(".manual-menu"), "(min-width: 900px)");
+openWhenWide(document.querySelector(".toc details"), "(min-width: 1180px)");

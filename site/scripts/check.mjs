@@ -150,7 +150,7 @@ for (const file of files.filter((f) => f.endsWith(".js"))) {
   const calls = [...code.matchAll(/fetch\(([^)]*)\)/g)].map((m) => m[1]);
   for (const call of calls) if (call !== "`${base}assets/search-index.json`") bad(file, "unexpected fetch:", call);
 }
-for (const needed of ["atkinson-hyperlegible-next", "atkinson-hyperlegible-mono", "pixelify-sans"]) {
+for (const needed of ["atkinson-hyperlegible-next", "atkinson-hyperlegible-mono"]) {
   if (!files.includes(`assets/fonts/${needed}-LICENSE.txt`)) bad("font licence missing:", needed);
 }
 

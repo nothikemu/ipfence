@@ -6,7 +6,9 @@ import GithubSlugger from "github-slugger";
 import { createHighlighter } from "shiki";
 import { escapeHtml } from "./html.mjs";
 
-const THEME = "github-dark-high-contrast";
+const THEME = "github-light-high-contrast";
+// The theme's comment grey is slightly too faint on the page's code background.
+const COLOURS = { "#66707b": "#535c66" };
 const LANGUAGES = ["sh", "bash", "console", "toml", "ini", "json", "go"];
 const LABELS = {
   sh: "Shell commands",
@@ -35,7 +37,7 @@ export async function createRenderer() {
 
   const codeBlock = (text, language) => {
     const body = LANGUAGES.includes(language)
-      ? highlighter.codeToHtml(text, { lang: language, theme: THEME })
+      ? highlighter.codeToHtml(text, { lang: language, theme: THEME, colorReplacements: COLOURS })
       : `<pre tabindex="0"><code>${escapeHtml(text)}</code></pre>`;
     let copy = "";
     if (language === "console") {
@@ -60,7 +62,11 @@ export async function createRenderer() {
     `<div class="table-scroll" role="region" tabindex="0" aria-label="${escapeHtml(tokens[i].meta.label)}"><table>\n`;
   md.renderer.rules.table_close = () => "</table></div>\n";
   // Commands, paths and names must survive a translating browser.
-  md.renderer.rules.code_inline = (tokens, i) => `<code translate="no">${escapeHtml(tokens[i].content)}</code>`;
+  // Short ones, such as an option name, must not be broken at a hyphen.
+  md.renderer.rules.code_inline = (tokens, i) => {
+    const text = tokens[i].content;
+    return `<code translate="no"${text.length <= 24 ? ' class="whole"' : ""}>${escapeHtml(text)}</code>`;
+  };
 
   md.renderer.rules.heading_close = (tokens, i, options, env, self) => {
     const open = tokens[i - 2];

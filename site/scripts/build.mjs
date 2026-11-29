@@ -13,7 +13,8 @@ import { codeBlocks } from "../src/lib/source.mjs";
 import { breadcrumbs, contents, createSite, FONTS } from "../src/lib/templates.mjs";
 import { homePage } from "../src/lib/home.mjs";
 import { openStudio } from "../src/lib/studio.mjs";
-import { tiles, wordmark, COLOURS } from "../src/lib/art.mjs";
+import { wordmark, COLOURS } from "../src/lib/art.mjs";
+import { mascot, tabIcon } from "../src/lib/mascot.mjs";
 import { escapeHtml as e } from "../src/lib/html.mjs";
 
 export const siteDir = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -36,24 +37,6 @@ export function sourcePages() {
   return [...markdownIn(""), ...markdownIn(config.docsRoot)].sort();
 }
 
-/** The few facts shown on every page, each taken from a repository file. */
-function projectFacts() {
-  const need = (match, what) => {
-    if (!match) throw new Error(`cannot find ${what}; update projectFacts in scripts/build.mjs`);
-    return match;
-  };
-  const readme = read("README.md");
-  const version = need(readme.match(/\*\*Status:\*\* version (\d+(?:\.\d+)*)/), "the version in README.md")[1];
-  const unreleased = need(read("CHANGELOG.md").match(/^## \S+(?: \((unreleased)\))?/m), "a changelog entry")[1];
-  need(/Requires Linux with nftables/.test(readme), "the system requirement in README.md");
-  const licence = need(read("LICENSE").match(/^(\S+) License/), "the licence name")[1];
-  return [
-    ["Version", unreleased ? `${version}, not yet released` : version],
-    ["Runs on", "Linux with nftables"],
-    ["Licence", licence],
-  ];
-}
-
 /** The commit the documentation was last changed in, for the footer. */
 function stamp() {
   const git = (...args) => execFileSync("git", ["-C", repoDir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -65,6 +48,19 @@ function stamp() {
     return `as of commit ${hash} (${date})${changed}`;
   } catch {
     return "";
+  }
+}
+
+/** The latest commits, shown on the home page as the project's news. */
+function recentCommits(limit = 6) {
+  try {
+    const out = execFileSync("git", ["-C", repoDir, "log", `-n${limit}`, "--no-merges", "--format=%h%x09%cs%x09%s"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+    return out.split("\n").filter(Boolean).map((line) => {
+      const [hash, date, subject] = line.split("\t");
+      return { hash, date, subject };
+    });
+  } catch {
+    return [];
   }
 }
 
@@ -89,7 +85,7 @@ export async function build({ log = console.log } = {}) {
   const nav = buildNavigation(read(`${config.docsRoot}/README.md`), pages, config.docsRoot);
   for (const path of nav.unlisted) log(`warning: ${path} is not linked from the documentation index`);
   const renderer = await createRenderer();
-  const site = createSite({ config, nav, stamp: stamp(), facts: projectFacts() });
+  const site = createSite({ config, nav, stamp: stamp() });
 
   await rm(outDir, { recursive: true, force: true });
 
@@ -129,18 +125,14 @@ export async function build({ log = console.log } = {}) {
       },
     });
     const section = nav.sectionOf(path);
-    const current =
-      path === `${config.docsRoot}/guide/04-getting-started.md` ? "start"
-      : path === `${config.docsRoot}/guide/06-everyday-tasks.md` ? "tasks"
-      : "manual";
-
     await write(
       route + "index.html",
       site.page({
         route,
         title: rendered.title || nav.labelOf(path),
         description: describe(rendered.description),
-        current,
+        current: sectionKey(path),
+        manual: true,
         currentPath: path,
         bodyClass: "doc-page",
         main: (link) => {
@@ -153,7 +145,7 @@ export async function build({ log = console.log } = {}) {
             trail.push({ label: nav.labelOf(path), here: true });
           }
           const step = (target, word, side) =>
-            target ? `<a class="button ${side}" href="${toPage(target)}"><span>${word}</span> ${e(nav.labelOf(target))}</a>` : "";
+            target ? `<a class="${side}" href="${toPage(target)}">${word} ${e(nav.labelOf(target))}</a>` : "";
           const toc = contents(rendered.headings);
           // The title comes first, then the page contents, then the rest.
           const cut = rendered.html.indexOf("</h1>") + "</h1>".length;
@@ -167,8 +159,8 @@ ${toc}
 </article>
 <div class="doc-end">
 <nav class="steps-between" aria-label="Previous and next page">
-${step(nav.previous(path), "Previous:", "previous")}
-${step(nav.next(path), "Next:", "next")}
+${step(nav.previous(path), "Previous:", "earlier")}
+${step(nav.next(path), "Next:", "later")}
 </nav>
 <p class="source">This page is <a href="${e(`${config.repositoryUrl}/blob/${config.branch}/${path}`)}" rel="noreferrer">${e(path)}</a> in the repository.</p>
 </div>
@@ -196,6 +188,7 @@ ${step(nav.next(path), "Next:", "next")}
       title: "Licence",
       description: "ipfence is released under the MIT licence.",
       current: "manual",
+      manual: true,
       currentPath: "LICENSE",
       bodyClass: "doc-page",
       main: (link) => `${breadcrumbs([{ label: "Home", href: link("") }, { label: "Licence", here: true }])}
@@ -212,7 +205,7 @@ ${step(nav.next(path), "Next:", "next")}
       current: "home",
       currentPath: "",
       bodyClass: "home-page",
-      main: (link) => homePage({ read, renderer, context: ctx, nav, link, pageLink: site.pageLink, config }),
+      ...homePage({ read, renderer, context: ctx, pageLink: site.pageLink, config, commits: recentCommits() }),
     }),
   );
 
@@ -223,17 +216,18 @@ ${step(nav.next(path), "Next:", "next")}
       title: "Search the manual",
       description: "Search every page of the ipfence manual. The search runs in your browser.",
       current: "manual",
+      manual: true,
       currentPath: "search",
       bodyClass: "search-page",
       scripts: ["assets/search.js"],
       main: (link) => `${breadcrumbs([{ label: "Home", href: link("") }, { label: "Search", here: true }])}
 <div class="doc"><div class="prose" data-base="${link("")}" id="search">
-<h1>Search the manual</h1>
+<div class="search-head"><h1>Search the manual</h1>${mascot("search", 4)}</div>
 <form class="search-form" role="search" action="${link("search/")}" method="get">
 <label for="query">Words to look for</label>
-<div><input id="query" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"><button class="button primary" type="submit">Search</button></div>
+<div><input id="query" type="search" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="submit">Search</button></div>
 </form>
-<noscript><p class="note">Searching needs JavaScript. Everything else works without it: <a href="${link("docs/")}">browse the manual index</a> or use the list of all pages.</p></noscript>
+<noscript><p class="note">Searching needs JavaScript. Everything else works without it: <a href="${link("docs/")}">browse the manual index</a> or use the menu of manual pages.</p></noscript>
 <p id="search-status" role="status" aria-live="polite"></p>
 <ol id="search-results" class="results"></ol>
 <p>The search runs in your browser over a list that came with this site. What you type is sent nowhere.</p>
@@ -251,7 +245,7 @@ ${step(nav.next(path), "Next:", "next")}
       current: "",
       currentPath: "",
       bodyClass: "missing-page",
-      main: (link) => `<div class="doc"><article id="content" class="prose">
+      main: (link) => `<div class="lost">${mascot("stop", 7)}<div class="doc"><article id="content" class="prose">
 <h1>There is no page at this address</h1>
 <p>Nothing was blocked: the address is simply wrong, or the page has moved.</p>
 <ul>
@@ -259,7 +253,7 @@ ${step(nav.next(path), "Next:", "next")}
 <li><a href="${link("docs/")}">Open the manual index</a></li>
 <li><a href="${link("search/")}">Search the manual</a></li>
 </ul>
-</article></div>`,
+</article></div></div>`,
     }),
   );
 
@@ -269,7 +263,7 @@ ${step(nav.next(path), "Next:", "next")}
     await mkdir(join(outDir, "assets"), { recursive: true });
     await copyFile(join(siteDir, "src", "assets", file), join(outDir, "assets", file));
   }
-  for (const [name, draw] of Object.entries(tiles)) await write(`assets/art/${name}`, draw());
+  await write("assets/art/favicon.svg", tabIcon());
   if (card) await write("assets/social.png", card);
 
   await mkdir(join(outDir, "assets", "fonts"), { recursive: true });
@@ -302,23 +296,30 @@ ${step(nav.next(path), "Next:", "next")}
   return manifest;
 }
 
+/** Which top bar link a manual page belongs under. */
+function sectionKey(path) {
+  const inDocs = path.slice(config.docsRoot.length + 1);
+  const keys = { "guide/04-getting-started.md": "install", "reference/commands.md": "commands", "troubleshooting.md": "troubleshooting" };
+  return keys[inDocs] ?? "manual";
+}
+
 function describe(text) {
   if (text.length <= 160) return text || config.tagline;
   return text.slice(0, 157).replace(/\s+\S*$/, "") + "…";
 }
 
 function socialCard() {
-  const brick = `data:image/svg+xml,${encodeURIComponent(tiles["brick.svg"]())}`;
-  const wall = `data:image/svg+xml,${encodeURIComponent(tiles["wall.svg"]())}`;
-  return `<div style="width:1200px;height:630px;box-sizing:border-box;padding:56px;background:url('${wall}') repeat;background-size:128px 64px">
-<div style="height:100%;background:#fff;border:4px solid ${COLOURS.ink};box-shadow:14px 14px 0 rgba(0,0,0,.35);display:flex;flex-direction:column">
-<div style="flex:1;padding:56px 64px">
-<div style="width:620px">${wordmark().replace(/width="\d+(\.\d+)?" height="76"/, 'width="620"')}</div>
-<p style="font:600 52px/1.2 Pixelify,sans-serif;color:${COLOURS.ink};margin:44px 0 18px">A doorman for your Linux server</p>
-<p style="font:400 30px/1.4 Atkinson,sans-serif;color:#3d5160;margin:0">Local-first intrusion prevention. It reads your own logs, and its built-in parts send nothing away.</p>
+  const logo = wordmark("ipfence", 11, "#ffffff");
+  return `<div style="width:1200px;height:630px;background:${COLOURS.paper};color:${COLOURS.ink};font-family:Atkinson,sans-serif">
+<div style="padding:62px 80px 54px;background:${COLOURS.bar};border-bottom:12px solid ${COLOURS.brick};line-height:0">${logo}</div>
+<div style="display:flex;align-items:center;gap:48px;padding:48px 80px">
+<div style="flex:1">
+<p style="font-size:58px;font-weight:700;line-height:1.18;margin:0 0 20px">A doorman for your Linux server</p>
+<p style="font-size:29px;line-height:1.5;margin:0;color:${COLOURS.soft}">It reads your server's own logs and, once you switch blocking on, tells the firewall to ignore whoever keeps trying.</p>
 </div>
-<div style="height:80px;border-top:4px solid ${COLOURS.ink};background:url('${brick}') repeat;background-size:96px 48px"></div>
-</div></div>`;
+<div style="line-height:0">${mascot("stop", 11)}</div>
+</div>
+</div>`;
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

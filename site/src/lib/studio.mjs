@@ -8,7 +8,6 @@ import { COLOURS } from "./art.mjs";
 export const FONT_FILES = [
   ["Atkinson", 400, "normal", "atkinson-hyperlegible-next"],
   ["Atkinson", 700, "normal", "atkinson-hyperlegible-next"],
-  ["Pixelify", 600, "normal", "pixelify-sans"],
 ];
 
 async function inlineFonts(modules) {
@@ -39,17 +38,17 @@ const THEME = {
     fontSize: "15px",
     primaryColor: "#ffffff",
     primaryTextColor: COLOURS.ink,
-    primaryBorderColor: COLOURS.ink,
-    lineColor: "#3d5160",
-    secondaryColor: "#fff3c2",
-    tertiaryColor: COLOURS.panel,
-    noteBkgColor: "#fff3c2",
-    noteBorderColor: COLOURS.ink,
-    actorBkg: COLOURS.panel,
-    actorBorder: COLOURS.ink,
+    primaryBorderColor: COLOURS.soft,
+    lineColor: COLOURS.soft,
+    secondaryColor: COLOURS.code,
+    tertiaryColor: COLOURS.code,
+    noteBkgColor: COLOURS.code,
+    noteBorderColor: COLOURS.soft,
+    actorBkg: COLOURS.code,
+    actorBorder: COLOURS.soft,
     signalColor: COLOURS.ink,
     signalTextColor: COLOURS.ink,
-    actorLineColor: "#9db2bf",
+    actorLineColor: COLOURS.line,
   },
   // A white edge keeps message text legible where a lifeline passes behind it.
   themeCSS: ".messageText{paint-order:stroke;stroke:#ffffff;stroke-width:6px;stroke-linejoin:round}",
@@ -83,7 +82,7 @@ export async function openStudio(modules) {
     await page.route("**/*", (route) => route.abort());
     await page.setContent(`<!doctype html><meta charset="utf-8"><style>${fonts}body{margin:0;font-family:Atkinson,sans-serif}</style><body>${body}</body>`);
     await page.evaluate(() =>
-      Promise.all(["15px Atkinson", "bold 15px Atkinson", "600 40px Pixelify"].map((f) => document.fonts.load(f))),
+      Promise.all(["15px Atkinson", "bold 15px Atkinson"].map((f) => document.fonts.load(f))),
     );
     return page;
   }
