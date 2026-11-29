@@ -24,9 +24,7 @@ Optional but useful for looking at the firewall: `sudo apt install nftables` or
 
 ## Step 1: build
 
-On any machine with Go (Linux, macOS or Windows with a POSIX shell). While the
-repository is private, cloning works only when you are signed in to GitHub with
-access to it (`gh auth login` sets that up).
+On any machine with Go (Linux, macOS or Windows with a POSIX shell):
 
 ```sh
 git clone https://github.com/nothikemu/ipfence.git
